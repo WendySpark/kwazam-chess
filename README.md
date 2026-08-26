@@ -131,22 +131,6 @@ as a hidden surprise:
   state a naive save/load implementation typically forgets: each Ram's
   current bounce direction (not derivable from the board alone).
 
-## Assumptions made
 
-The brief doesn't specify who moves first — this implementation has BLUE
-move first (the side closer to a seated player, matching most physical
-board game conventions). It also doesn't specify whether the Tor/Xor
-transformation is per-piece (counted from when each piece last
-transformed) or global; this implementation follows the assignment's own
-clarifying sentence literally: *"After 2 turns... all Tor pieces will turn
-into Xor pieces, and all Xor pieces will turn into Tor pieces"* — i.e. a
-single synchronized swap of every Tor/Xor on the board every 2 turns.
 
-## Report deliverables not included here
 
-Per the assignment, the submission also needs a written report (team
-header, UML Class Diagram, Use Case Diagram, Sequence Diagrams, and User
-Documentation). `docs/UserDocumentation.md` covers the User Documentation
-piece; the UML Class Diagram, Use Case Diagram, and Sequence Diagrams
-still need to be produced separately and reconciled with the final code
-before submission.
