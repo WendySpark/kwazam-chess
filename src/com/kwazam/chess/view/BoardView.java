@@ -233,7 +233,7 @@ public class BoardView extends JPanel implements GameObserver {
                 boolean isBeingDragged = dragging && dragMoved && pos.equals(dragOrigin);
                 Piece piece = model.getBoard().getPieceAt(pos);
                 if (piece != null && !isBeingDragged) {
-                    PieceRenderer.draw(g2, piece, sx, sy, size, isFlipped());
+                    PieceRenderer.draw(g2, piece, model.getBoard(), sx, sy, size, isFlipped());
                 }
 
                 if (highlightedMoves.contains(pos)) {
@@ -245,7 +245,7 @@ public class BoardView extends JPanel implements GameObserver {
         }
 
         if (dragging && dragMoved && draggedPiece != null) {
-            PieceRenderer.draw(g2, draggedPiece, dragX - size / 2, dragY - size / 2, size, isFlipped());
+            PieceRenderer.draw(g2, draggedPiece, model.getBoard(), dragX - size / 2, dragY - size / 2, size, isFlipped());
         }
 
         // Rank/file labels along the edges, flip-aware so they always read correctly for the current player.

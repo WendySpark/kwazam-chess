@@ -1,6 +1,7 @@
 package com.kwazam.chess.view;
 
 import com.kwazam.chess.model.Biz;
+import com.kwazam.chess.model.Board;
 import com.kwazam.chess.model.Piece;
 import com.kwazam.chess.model.PieceColor;
 import com.kwazam.chess.model.Ram;
@@ -32,17 +33,19 @@ import java.awt.image.BufferedImage;
  *   one of two things is true: the board is flipped, or this piece's own
  *   "default facing" trigger is set. For a Sau that trigger is simply its
  *   color (fixed: RED yes, BLUE no). For a Ram it is instead
- *   {@code getDirection() == 1} - not tied to color at all, so while RED
- *   and BLUE happen to start out with opposite bodies (since they start
- *   heading opposite ways), a Ram's body visibly changes the moment *it*
- *   bounces off the far edge and starts heading the other way, regardless
- *   of color.</li>
+ *   {@link Ram#effectiveDirection}, deliberately <em>not</em> the raw
+ *   stored {@link Ram#getDirection()} field - a Ram sitting right at the
+ *   far edge already knows its next move must bounce back (see
+ *   {@code Ram.effectiveDirection}'s own doc), so its body (and arrow)
+ *   must flip the instant it *arrives* at the edge, not one move later
+ *   when the stored field finally catches up after the bounce is actually
+ *   played.</li>
  *   <li><b>Ram's direction arrow</b> - a separate, always-accurate
- *   indicator of {@link Ram#getDirection()}, computed independently of the
- *   body rotation above and drawn through an unrotated transform. It only
- *   cares about the real movement direction and the real screen flip, so
- *   it keeps pointing at the square the Ram will actually move to next no
- *   matter how its body happens to be drawn.</li>
+ *   indicator of that same effective direction, computed independently of
+ *   the body rotation above and drawn through an unrotated transform. It
+ *   only cares about the real movement direction and the real screen
+ *   flip, so it keeps pointing at the square the Ram will actually move
+ *   to next no matter how its body happens to be drawn.</li>
  * </ul>
  */
 public final class PieceRenderer {
@@ -50,11 +53,11 @@ public final class PieceRenderer {
     private PieceRenderer() {
     }
 
-    public static void draw(Graphics2D g2, Piece piece, int x, int y, int size, boolean flipped) {
+    public static void draw(Graphics2D g2, Piece piece, Board board, int x, int y, int size, boolean flipped) {
         Graphics2D g = (Graphics2D) g2.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        boolean bodyRotated = flipped != rotationTrigger(piece);
+        boolean bodyRotated = flipped != rotationTrigger(piece, board);
         Graphics2D bodyG = g;
         if (bodyRotated) {
             bodyG = (Graphics2D) g.create();
@@ -72,7 +75,7 @@ public final class PieceRenderer {
         }
 
         if (piece instanceof Ram) {
-            drawRamArrow(g, (Ram) piece, x, y, size, flipped);
+            drawRamArrow(g, (Ram) piece, board, x, y, size, flipped);
         }
 
         g.dispose();
@@ -87,15 +90,16 @@ public final class PieceRenderer {
      * correction, BLUE never does.
      * <p>
      * For a Ram it deliberately is <em>not</em> fixed by color - it's
-     * driven by which way the Ram is currently heading
-     * ({@link Ram#getDirection()}). Since RED and BLUE start out heading
-     * opposite ways, this happens to look color-coded at the start of the
-     * game, but a Ram's body visibly changes the moment it bounces off the
-     * far edge and starts heading the other way, for either color.
+     * driven by which way the Ram is effectively heading right now
+     * ({@link Ram#effectiveDirection}, which already accounts for it
+     * sitting at the edge about to bounce). Since RED and BLUE start out
+     * heading opposite ways, this happens to look color-coded at the start
+     * of the game, but a Ram's body visibly changes the instant it reaches
+     * the far edge, for either color - not one move later.
      */
-    private static boolean rotationTrigger(Piece piece) {
+    private static boolean rotationTrigger(Piece piece, Board board) {
         if (piece instanceof Ram) {
-            return ((Ram) piece).getDirection() == 1;
+            return ((Ram) piece).effectiveDirection(board) == 1;
         }
         return piece instanceof Sau && piece.getColor() == PieceColor.RED;
     }
@@ -207,16 +211,17 @@ public final class PieceRenderer {
     /**
      * Drawn through the *un*rotated context (see {@link #draw}), independent
      * of the body's decorative local correction - this always points at the
-     * square the Ram will actually move to next, given its real direction
-     * and the real screen flip.
+     * square the Ram will actually move to next, given its real effective
+     * direction (already accounting for sitting at the edge) and the real
+     * screen flip.
      */
-    private static void drawRamArrow(Graphics2D g, Ram ram, int x, int y, int size, boolean flipped) {
+    private static void drawRamArrow(Graphics2D g, Ram ram, Board board, int x, int y, int size, boolean flipped) {
         Color color = pieceColor(ram).darker();
         int cx = x + size / 2;
         int cy = y + size / 2;
         int r = (int) (size * 0.36);
 
-        boolean movesTowardHigherScreenRow = flipped != (ram.getDirection() == 1);
+        boolean movesTowardHigherScreenRow = flipped != (ram.effectiveDirection(board) == 1);
         boolean pointsUp = !movesTowardHigherScreenRow;
 
         int arrowY = pointsUp ? cy - r - 4 : cy + r + 4;

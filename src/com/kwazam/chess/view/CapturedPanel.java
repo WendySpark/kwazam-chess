@@ -1,5 +1,6 @@
 package com.kwazam.chess.view;
 
+import com.kwazam.chess.model.Board;
 import com.kwazam.chess.model.GameModel;
 import com.kwazam.chess.model.GameObserver;
 import com.kwazam.chess.model.MoveRecord;
@@ -25,6 +26,9 @@ import java.util.List;
 public class CapturedPanel extends JPanel implements GameObserver {
 
     private final GameModel model;
+    // Only used to satisfy PieceRenderer's Board parameter for these decorative,
+    // off-board tray icons - never part of an actual game.
+    private final Board dummyBoard = new Board();
 
     public CapturedPanel(GameModel model) {
         this.model = model;
@@ -62,8 +66,9 @@ public class CapturedPanel extends JPanel implements GameObserver {
     private void drawTray(Graphics2D g2, List<Character> symbols, PieceColor capturingColor, int x, int y, int iconSize) {
         int cx = x;
         for (char symbol : symbols) {
-            com.kwazam.chess.model.Piece dummy = PieceFactory.createPiece(symbol, capturingColor.opposite(), new Position(0, 0));
-            PieceRenderer.draw(g2, dummy, cx, y, iconSize, false);
+            // Row 3 (not an edge row) so a captured Ram's icon never looks like it's mid-bounce.
+            com.kwazam.chess.model.Piece dummy = PieceFactory.createPiece(symbol, capturingColor.opposite(), new Position(3, 0));
+            PieceRenderer.draw(g2, dummy, dummyBoard, cx, y, iconSize, false);
             cx += iconSize + 2;
         }
     }
