@@ -63,7 +63,7 @@ public class CapturedPanel extends JPanel implements GameObserver {
         int cx = x;
         for (char symbol : symbols) {
             com.kwazam.chess.model.Piece dummy = PieceFactory.createPiece(symbol, capturingColor.opposite(), new Position(0, 0));
-            PieceRenderer.draw(g2, dummy, cx, y, iconSize);
+            PieceRenderer.draw(g2, dummy, cx, y, iconSize, false);
             cx += iconSize + 2;
         }
     }

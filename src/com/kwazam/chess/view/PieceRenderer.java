@@ -23,23 +23,23 @@ import java.awt.image.BufferedImage;
  * game never breaks if the assets folder is missing or moved, it just
  * looks plainer.
  *
- * Two independent things can rotate a piece 180 degrees, and callers
- * should not confuse them:
+ * {@code flipped} tells this class whether the board is currently shown
+ * rotated for RED's turn (see {@link BoardView}), and it affects the body
+ * and a Ram's direction arrow in two deliberately *different* ways:
  * <ul>
- *   <li><b>Local correction</b> (handled entirely inside this class): the
- *   Sau artwork is provided in a single orientation for both colors, but
- *   the reference layout has RED's Sau facing the opposite way from
- *   BLUE's. {@link #draw} applies that fixed per-color correction itself.
- *   A Ram's small direction-arrow overlay is also purely local - it just
- *   reads {@link Ram#getDirection()} and points up or down accordingly,
- *   with no awareness of the screen at all.</li>
- *   <li><b>Screen-flip rotation</b> (the caller's job, see {@link BoardView}):
- *   when the board is visually flipped for RED's turn, every piece's
- *   entire rendering - body and any overlay - needs to be rotated 180
- *   degrees again around its own square to stay right-side-up from the
- *   current player's perspective. This class has no notion of board flip
- *   at all; {@code BoardView} wraps each call to {@link #draw} in that
- *   rotation itself.</li>
+ *   <li><b>Body orientation</b> - a decorative, per-color default. RED's
+ *   Sau and RED's Ram are both drawn rotated 180 degrees from the shared
+ *   artwork's default orientation when the board is unflipped (BLUE's
+ *   turn), and back to the artwork's raw orientation once it's RED's turn
+ *   and the board flips - the two rotations cancel out. This is a fixed
+ *   per-color choice ({@link #needsLocalCorrection}), nothing to do with
+ *   which way anything is actually moving.</li>
+ *   <li><b>Ram's direction arrow</b> - a functional indicator of
+ *   {@link Ram#getDirection()}, computed independently of the body's
+ *   decorative rotation above. It only cares about the real movement
+ *   direction and the real screen flip, so it keeps pointing at the
+ *   square the Ram will actually move to next no matter how its body
+ *   happens to be drawn.</li>
  * </ul>
  */
 public final class PieceRenderer {
@@ -47,49 +47,48 @@ public final class PieceRenderer {
     private PieceRenderer() {
     }
 
-    public static void draw(Graphics2D g2, Piece piece, int x, int y, int size) {
+    public static void draw(Graphics2D g2, Piece piece, int x, int y, int size, boolean flipped) {
         Graphics2D g = (Graphics2D) g2.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        if (needsLocalCorrection(piece)) {
-            g.rotate(Math.PI, x + size / 2.0, y + size / 2.0);
+        boolean bodyRotated = flipped != needsLocalCorrection(piece);
+        Graphics2D bodyG = g;
+        if (bodyRotated) {
+            bodyG = (Graphics2D) g.create();
+            bodyG.rotate(Math.PI, x + size / 2.0, y + size / 2.0);
         }
 
         BufferedImage image = PieceImageLoader.get(piece);
         if (image != null) {
-            drawImage(g, image, piece, x, y, size);
+            drawImageBody(bodyG, image, x, y, size);
         } else {
-            drawVector(g, piece, x, y, size);
+            drawVectorBody(bodyG, piece, x, y, size);
+        }
+        if (bodyRotated) {
+            bodyG.dispose();
+        }
+
+        if (piece instanceof Ram) {
+            drawRamArrow(g, (Ram) piece, x, y, size, flipped);
         }
 
         g.dispose();
     }
 
-    /** RED's Sau faces opposite to how the shared artwork/vector glyph is drawn by default. */
+    /** RED's Sau and RED's Ram both default to the opposite of the shared artwork's raw orientation. */
     private static boolean needsLocalCorrection(Piece piece) {
-        return piece instanceof Sau && piece.getColor() == PieceColor.RED;
+        return piece.getColor() == PieceColor.RED && (piece instanceof Sau || piece instanceof Ram);
     }
 
-    private static void drawImage(Graphics2D g, BufferedImage image, Piece piece, int x, int y, int size) {
+    private static void drawImageBody(Graphics2D g, BufferedImage image, int x, int y, int size) {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         int inset = (int) (size * 0.08);
         int drawSize = size - inset * 2;
         g.drawImage(image, x + inset, y + inset, drawSize, drawSize, null);
-
-        if (piece instanceof Ram) {
-            Color fill = piece.getColor() == PieceColor.RED ? ThemeManager.getInstance().redPieceColor()
-                    : ThemeManager.getInstance().bluePieceColor();
-            int cx = x + size / 2;
-            int cy = y + size / 2;
-            int r = (int) (size * 0.36);
-            boolean pointsUp = ((Ram) piece).getDirection() == -1;
-            drawDirectionArrow(g, cx, cy, r, fill.darker(), pointsUp);
-        }
     }
 
-    private static void drawVector(Graphics2D g, Piece piece, int x, int y, int size) {
-        Color fill = piece.getColor() == PieceColor.RED ? ThemeManager.getInstance().redPieceColor()
-                : ThemeManager.getInstance().bluePieceColor();
+    private static void drawVectorBody(Graphics2D g, Piece piece, int x, int y, int size) {
+        Color fill = pieceColor(piece);
         Color outline = fill.darker();
 
         int cx = x + size / 2;
@@ -109,9 +108,13 @@ public final class PieceRenderer {
         } else if (piece instanceof Sau) {
             drawSau(g, cx, cy, r, fill, outline);
         } else if (piece instanceof Ram) {
-            boolean pointsUp = ((Ram) piece).getDirection() == -1;
-            drawRam(g, cx, cy, r, fill, outline, pointsUp);
+            drawRamBody(g, cx, cy, r, fill, outline);
         }
+    }
+
+    private static Color pieceColor(Piece piece) {
+        return piece.getColor() == PieceColor.RED ? ThemeManager.getInstance().redPieceColor()
+                : ThemeManager.getInstance().bluePieceColor();
     }
 
     private static void drawCircle(Graphics2D g, int cx, int cy, int r, Color fill, Color outline) {
@@ -165,9 +168,9 @@ public final class PieceRenderer {
         g.draw(triangle);
     }
 
-    private static void drawRam(Graphics2D g, int cx, int cy, int r, Color fill, Color outline, boolean pointsUp) {
-        // An arch: a semicircle on a small rectangular base. The body stays
-        // upright regardless of direction - only the small arrow below moves.
+    private static void drawRamBody(Graphics2D g, int cx, int cy, int r, Color fill, Color outline) {
+        // An arch: a semicircle on a small rectangular base. Just the body -
+        // the direction arrow is drawn separately by drawRamArrow.
         int baseHeight = (int) (r * 0.55);
         Path2D arch = new Path2D.Double();
         arch.moveTo(cx - r, cy + r);
@@ -179,12 +182,23 @@ public final class PieceRenderer {
         g.fill(arch);
         g.setColor(outline);
         g.draw(arch);
-
-        drawDirectionArrow(g, cx, cy, r, outline, pointsUp);
     }
 
-    /** Small arrow overlay showing a Ram's current bounce direction, purely in local (pre-screen-flip) terms. */
-    private static void drawDirectionArrow(Graphics2D g, int cx, int cy, int r, Color color, boolean pointsUp) {
+    /**
+     * Drawn through the *un*rotated context (see {@link #draw}), independent
+     * of the body's decorative local correction - this always points at the
+     * square the Ram will actually move to next, given its real direction
+     * and the real screen flip.
+     */
+    private static void drawRamArrow(Graphics2D g, Ram ram, int x, int y, int size, boolean flipped) {
+        Color color = pieceColor(ram).darker();
+        int cx = x + size / 2;
+        int cy = y + size / 2;
+        int r = (int) (size * 0.36);
+
+        boolean movesTowardHigherScreenRow = flipped != (ram.getDirection() == 1);
+        boolean pointsUp = !movesTowardHigherScreenRow;
+
         int arrowY = pointsUp ? cy - r - 4 : cy + r + 4;
         int tipY = pointsUp ? arrowY - 8 : arrowY + 8;
         Path2D arrow = new Path2D.Double();

@@ -233,7 +233,7 @@ public class BoardView extends JPanel implements GameObserver {
                 boolean isBeingDragged = dragging && dragMoved && pos.equals(dragOrigin);
                 Piece piece = model.getBoard().getPieceAt(pos);
                 if (piece != null && !isBeingDragged) {
-                    drawPieceOnScreen(g2, piece, sx, sy, size);
+                    PieceRenderer.draw(g2, piece, sx, sy, size, isFlipped());
                 }
 
                 if (highlightedMoves.contains(pos)) {
@@ -245,7 +245,7 @@ public class BoardView extends JPanel implements GameObserver {
         }
 
         if (dragging && dragMoved && draggedPiece != null) {
-            drawPieceOnScreen(g2, draggedPiece, dragX - size / 2, dragY - size / 2, size);
+            PieceRenderer.draw(g2, draggedPiece, dragX - size / 2, dragY - size / 2, size, isFlipped());
         }
 
         // Rank/file labels along the edges, flip-aware so they always read correctly for the current player.
@@ -261,25 +261,6 @@ public class BoardView extends JPanel implements GameObserver {
             int sy = oy + screenRow(r) * size;
             g2.drawString(label, ox - g2.getFontMetrics().stringWidth(label) - 4, sy + size / 2);
         }
-    }
-
-    /**
-     * Draws one piece at the given screen square, rotating it 180 degrees
-     * around its own center when the board is currently flipped. This is
-     * the *only* place that rotation is applied, and it's applied
-     * uniformly to every piece regardless of type - {@link PieceRenderer}
-     * itself has no notion of the board flip at all (see its class
-     * comment for the full split of responsibilities).
-     */
-    private void drawPieceOnScreen(Graphics2D g2, Piece piece, int sx, int sy, int size) {
-        if (!isFlipped()) {
-            PieceRenderer.draw(g2, piece, sx, sy, size);
-            return;
-        }
-        Graphics2D rotated = (Graphics2D) g2.create();
-        rotated.rotate(Math.PI, sx + size / 2.0, sy + size / 2.0);
-        PieceRenderer.draw(rotated, piece, sx, sy, size);
-        rotated.dispose();
     }
 
     @Override
