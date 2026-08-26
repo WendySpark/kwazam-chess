@@ -65,7 +65,7 @@ src/com/kwazam/chess/
   model/                     ALL game rules live here (no Swing imports)
   view/                      Swing rendering only (no game rules)
   controller/                translates UI events into model calls
-docs/                        UML diagrams (PlantUML source) for the report
+docs/                        UserDocumentation.md for the report
 ```
 
 ## Design patterns used
@@ -146,7 +146,7 @@ single synchronized swap of every Tor/Xor on the board every 2 turns.
 
 Per the assignment, the submission also needs a written report (team
 header, UML Class Diagram, Use Case Diagram, Sequence Diagrams, and User
-Documentation). Starting points for the diagrams are in `docs/*.puml`
-(PlantUML source — render with the PlantUML VS Code extension or
-https://www.plantuml.com/plantuml) and should be reconciled with your
-final code and completed with your team's details before submission.
+Documentation). `docs/UserDocumentation.md` covers the User Documentation
+piece; the UML Class Diagram, Use Case Diagram, and Sequence Diagrams
+still need to be produced separately and reconciled with the final code
+before submission.
