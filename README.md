@@ -1,7 +1,6 @@
 # Kwazam Chess
 
-A Java Swing implementation of Kwazam Chess for **CCP6224 Object Oriented
-Analysis and Design**, built with a strict Model-View-Controller separation
+A Java Swing implementation of Kwazam Chess, built with a strict Model-View-Controller separation
 and several classic design patterns beyond MVC (see [Design Patterns](#design-patterns-used)).
 
 ## Compiling and running from the command line
