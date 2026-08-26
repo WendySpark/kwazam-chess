@@ -1,0 +1,19 @@
+@startuml SequenceDiagram_ToggleTheme
+title Sequence Diagram - Toggle Theme (use case UC8)
+
+actor Player
+participant "frame:\nGameFrame" as Frame
+participant "ThemeManager" as Theme
+participant "boardView:\nBoardView" as View
+participant "sidePanel:\nJPanel" as Side
+
+Player -> Frame : check/uncheck View > Dark Theme
+Frame -> Theme : toggle()
+Theme -> Theme : dark = !dark
+Theme -> View : run registered listener (repaint on change)
+Frame -> View : repaint()
+Frame -> Side : repaint()
+View --> Player : board redrawn in new theme
+Side --> Player : panels redrawn in new theme
+
+@enduml

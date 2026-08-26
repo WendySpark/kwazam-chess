@@ -1,0 +1,9 @@
+bin/
+*.class
+sources.txt
+run.log
+saves/*.txt
+.idea/
+*.iml
+.vscode/
+out/

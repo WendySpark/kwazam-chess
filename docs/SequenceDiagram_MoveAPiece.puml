@@ -1,0 +1,42 @@
+@startuml SequenceDiagram_MoveAPiece
+title Sequence Diagram - Move a Piece (use case UC2)
+
+actor Player
+participant "boardView:\nBoardView" as View
+participant "controller:\nGameController" as Ctrl
+participant "cmd:\nMoveCommand" as Cmd
+participant "model:\nGameModel" as Model
+participant "board:\nBoard" as Board
+participant "piece:\nPiece" as Piece
+participant "sound:\nSoundPlayer" as Sound
+
+Player -> View : click square (select piece)
+View -> Ctrl : onSquareClicked(pos)
+Ctrl -> Model : getBoard().getPieceAt(pos)
+Ctrl -> Piece : getLegalMoves(board)
+Piece -> Piece : moveStrategy.getLegalMoves(this, board)
+Ctrl -> View : setSelection(pos, legalMoves)
+View --> Player : highlight legal destinations
+
+Player -> View : click highlighted destination
+View -> Ctrl : onSquareClicked(dest)
+Ctrl -> Cmd : new MoveCommand(model, from, dest)
+Ctrl -> Cmd : execute()
+Cmd -> Model : makeMove(from, dest)
+Model -> Piece : isLegalMove(board, dest)
+Model -> Model : undoStack.push(GameMemento.capture(this))
+Model -> Board : movePiece(from, dest)
+Board -> Piece : onMoveExecuted(from, dest)
+alt Red just completed the 2nd turn
+  Model -> Board : transformTorXor()
+end
+alt captured piece was a Sau
+  Model -> Model : status = <color>_WINS
+end
+Model -> Model : notifyObservers()
+Model -> View : onGameStateChanged(model)
+View --> Player : repaint board (flipped, updated)
+Ctrl -> Sound : playMove()
+Ctrl -> View : clearSelection()
+
+@enduml

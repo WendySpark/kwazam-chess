@@ -1,0 +1,200 @@
+@startuml ClassDiagram
+title Kwazam Chess - Class Diagram (with design pattern roles)
+skinparam classAttributeIconSize 0
+
+package "model" {
+  abstract class Piece {
+    # color: PieceColor
+    # position: Position
+    # moveStrategy: MoveStrategy
+    + getLegalMoves(board): List<Position>
+    + {abstract} getSymbol(): char
+    + {abstract} getTypeName(): String
+    + {abstract} copy(): Piece
+    + onMoveExecuted(from, to)
+  }
+  note right of Piece
+    <b>Strategy pattern (Context)</b>
+    delegates movement to moveStrategy
+  end note
+
+  class Ram extends Piece
+  class Biz extends Piece
+  class Tor extends Piece
+  class Xor extends Piece
+  class Sau extends Piece
+
+  interface MoveStrategy {
+    + getLegalMoves(piece, board): List<Position>
+  }
+  note top of MoveStrategy
+    <b>Strategy pattern (Strategy)</b>
+  end note
+
+  abstract class LineMoveStrategy implements MoveStrategy {
+    # {abstract} getDirections(): int[][]
+    + getLegalMoves(piece, board)
+  }
+  note left of LineMoveStrategy
+    <b>Template Method pattern</b>
+    getLegalMoves() is the template;
+    getDirections() is the hook
+  end note
+
+  class OrthogonalMoveStrategy extends LineMoveStrategy
+  class DiagonalMoveStrategy extends LineMoveStrategy
+  class BizMoveStrategy implements MoveStrategy
+  class SauMoveStrategy implements MoveStrategy
+  class RamMoveStrategy implements MoveStrategy
+
+  Ram --> RamMoveStrategy
+  Biz --> BizMoveStrategy
+  Tor --> OrthogonalMoveStrategy
+  Xor --> DiagonalMoveStrategy
+  Sau --> SauMoveStrategy
+
+  class Board {
+    - grid: Piece[8][5]
+    + movePiece(from, to): Piece
+    + transformTorXor()
+    + deepCopy(): Board
+    + hasSau(color): boolean
+  }
+  Board o-- "0..40" Piece : contains
+
+  class Position {
+    - row: int
+    - col: int
+  }
+
+  enum PieceColor {
+    RED
+    BLUE
+  }
+
+  enum GameStatus {
+    IN_PROGRESS
+    RED_WINS
+    BLUE_WINS
+  }
+
+  class PieceFactory {
+    + {static} createPiece(symbol, color, position): Piece
+  }
+  note bottom of PieceFactory
+    <b>Factory Method pattern</b>
+  end note
+
+  interface GameObserver {
+    + onGameStateChanged(model)
+  }
+  note top of GameObserver
+    <b>Observer pattern (Observer)</b>
+  end note
+
+  class GameModel {
+    - board: Board
+    - currentTurn: PieceColor
+    - turnCounter: int
+    - status: GameStatus
+    - moveHistory: List<MoveRecord>
+    - observers: List<GameObserver>
+    - undoStack: Deque<GameMemento>
+    - redoStack: Deque<GameMemento>
+    + makeMove(from, to)
+    + undo(): boolean
+    + redo(): boolean
+    + saveToFile(file)
+    + loadFromFile(file)
+    + addObserver(o)
+  }
+  note left of GameModel
+    <b>Observer pattern (Subject)</b>
+    <b>Memento pattern (Originator/Caretaker)</b>
+  end note
+
+  class GameMemento {
+    - board: Board
+    - currentTurn: PieceColor
+    - turnCounter: int
+    - status: GameStatus
+    + {static} capture(model): GameMemento
+    + restore(model)
+  }
+  note bottom of GameMemento
+    <b>Memento pattern (Memento)</b>
+  end note
+
+  class MoveRecord
+  class GameFileManager {
+    + {static} save(model, file)
+    + {static} load(model, file)
+  }
+
+  GameModel *-- Board
+  GameModel *-- "0..*" MoveRecord
+  GameModel ..> GameMemento : creates
+  GameModel ..> GameFileManager : uses
+  GameModel ..> PieceFactory : uses (setup)
+}
+
+package "controller" {
+  interface SquareClickListener {
+    + onSquareClicked(position)
+  }
+
+  class MoveCommand {
+    - model: GameModel
+    - from: Position
+    - to: Position
+    + execute()
+  }
+  note bottom of MoveCommand
+    <b>Command pattern (Command)</b>
+  end note
+
+  class GameController implements SquareClickListener
+  note right of GameController
+    <b>Command pattern (Invoker)</b>
+    <b>MVC (Controller)</b>
+  end note
+
+  GameController ..> MoveCommand : creates & executes
+  GameController --> "model.GameModel" : calls
+  GameController ..|> "model.GameObserver"
+}
+
+package "view" {
+  class BoardView implements "model.GameObserver"
+  class StatusPanel implements "model.GameObserver"
+  class HistoryPanel implements "model.GameObserver"
+  class CapturedPanel implements "model.GameObserver"
+  class GameFrame
+  class ThemeManager
+  note bottom of ThemeManager
+    <b>Singleton pattern</b>
+  end note
+  class SoundPlayer
+  note bottom of SoundPlayer
+    <b>Singleton pattern</b>
+  end note
+  class PieceRenderer
+
+  GameFrame *-- BoardView
+  GameFrame *-- StatusPanel
+  GameFrame *-- HistoryPanel
+  GameFrame *-- CapturedPanel
+  GameFrame ..> GameController : wires up
+  BoardView --> SquareClickListener : reports clicks to
+  BoardView ..> PieceRenderer : uses
+  BoardView ..> ThemeManager : uses
+  GameController ..> SoundPlayer : uses
+}
+
+class Main {
+  + {static} main(args)
+}
+Main ..> "model.GameModel" : creates
+Main ..> GameFrame : creates
+
+@enduml

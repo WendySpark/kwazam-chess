@@ -1,0 +1,29 @@
+@startuml SequenceDiagram_RedoMove
+title Sequence Diagram - Redo Move (use case UC4)
+
+actor Player
+participant "frame:\nGameFrame" as Frame
+participant "controller:\nGameController" as Ctrl
+participant "model:\nGameModel" as Model
+participant "memento:\nGameMemento" as Memento
+participant "boardView:\nBoardView" as View
+
+Player -> Frame : select Edit > Redo
+Frame -> Ctrl : redo()
+Ctrl -> Model : redo()
+alt redoStack is empty
+  Model --> Ctrl : false
+  Ctrl -> Frame : show "Nothing to redo"
+else redoStack has an entry
+  Model -> Memento : GameMemento.capture(this)
+  Model -> Model : undoStack.push(memento)
+  Model -> Model : redoStack.pop()
+  Model -> Memento : restore(this)
+  Memento -> Model : restoreState(board, turn, counter, status, history)
+  Model -> Model : notifyObservers()
+  Model -> View : onGameStateChanged(model)
+  View --> Player : repaint with re-applied state
+  Model --> Ctrl : true
+end
+
+@enduml

@@ -1,0 +1,28 @@
+@startuml SequenceDiagram_StartNewGame
+title Sequence Diagram - Start New Game (use case UC1)
+
+actor Player
+participant "frame:\nGameFrame" as Frame
+participant "controller:\nGameController" as Ctrl
+participant "model:\nGameModel" as Model
+participant "board:\nBoard" as Board
+participant "PieceFactory" as Factory
+participant "boardView:\nBoardView" as View
+
+Player -> Frame : select Game > New Game
+Frame -> Ctrl : newGame()
+Ctrl -> Player : confirm dialog "Start a new game?"
+Player -> Ctrl : confirm (Yes)
+Ctrl -> Model : startNewGame()
+Model -> Board : new Board()
+loop each starting square
+  Model -> Factory : createPiece(symbol, color, position)
+  Factory --> Model : piece
+  Model -> Board : placePiece(piece)
+end
+Model -> Model : currentTurn = BLUE; turnCounter = 0;\nstatus = IN_PROGRESS; clear history/undo/redo
+Model -> Model : notifyObservers()
+Model -> View : onGameStateChanged(model)
+View --> Player : repaint starting position
+
+@enduml
