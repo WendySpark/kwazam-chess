@@ -27,19 +27,22 @@ import java.awt.image.BufferedImage;
  * rotated for RED's turn (see {@link BoardView}), and it affects the body
  * and a Ram's direction arrow in two deliberately *different* ways:
  * <ul>
- *   <li><b>Body orientation</b> - a decorative, per-color default. RED's
- *   Sau and RED's Ram are both drawn rotated 180 degrees from the shared
- *   artwork's default orientation when the board is unflipped (BLUE's
- *   turn), and back to the artwork's raw orientation once it's RED's turn
- *   and the board flips - the two rotations cancel out. This is a fixed
- *   per-color choice ({@link #needsLocalCorrection}), nothing to do with
- *   which way anything is actually moving.</li>
- *   <li><b>Ram's direction arrow</b> - a functional indicator of
- *   {@link Ram#getDirection()}, computed independently of the body's
- *   decorative rotation above. It only cares about the real movement
- *   direction and the real screen flip, so it keeps pointing at the
- *   square the Ram will actually move to next no matter how its body
- *   happens to be drawn.</li>
+ *   <li><b>Body orientation</b> ({@link #rotationTrigger}) - drawn rotated
+ *   180 degrees from the shared artwork's raw orientation whenever exactly
+ *   one of two things is true: the board is flipped, or this piece's own
+ *   "default facing" trigger is set. For a Sau that trigger is simply its
+ *   color (fixed: RED yes, BLUE no). For a Ram it is instead
+ *   {@code getDirection() == 1} - not tied to color at all, so while RED
+ *   and BLUE happen to start out with opposite bodies (since they start
+ *   heading opposite ways), a Ram's body visibly changes the moment *it*
+ *   bounces off the far edge and starts heading the other way, regardless
+ *   of color.</li>
+ *   <li><b>Ram's direction arrow</b> - a separate, always-accurate
+ *   indicator of {@link Ram#getDirection()}, computed independently of the
+ *   body rotation above and drawn through an unrotated transform. It only
+ *   cares about the real movement direction and the real screen flip, so
+ *   it keeps pointing at the square the Ram will actually move to next no
+ *   matter how its body happens to be drawn.</li>
  * </ul>
  */
 public final class PieceRenderer {
@@ -51,7 +54,7 @@ public final class PieceRenderer {
         Graphics2D g = (Graphics2D) g2.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        boolean bodyRotated = flipped != needsLocalCorrection(piece);
+        boolean bodyRotated = flipped != rotationTrigger(piece);
         Graphics2D bodyG = g;
         if (bodyRotated) {
             bodyG = (Graphics2D) g.create();
@@ -75,9 +78,26 @@ public final class PieceRenderer {
         g.dispose();
     }
 
-    /** RED's Sau and RED's Ram both default to the opposite of the shared artwork's raw orientation. */
-    private static boolean needsLocalCorrection(Piece piece) {
-        return piece.getColor() == PieceColor.RED && (piece instanceof Sau || piece instanceof Ram);
+    /**
+     * Whether this piece's body is drawn rotated 180 degrees from the raw
+     * artwork by default (before the screen-flip rotation is even
+     * considered - see {@link #draw}).
+     * <p>
+     * For a Sau this is a fixed per-color choice: RED always gets the
+     * correction, BLUE never does.
+     * <p>
+     * For a Ram it deliberately is <em>not</em> fixed by color - it's
+     * driven by which way the Ram is currently heading
+     * ({@link Ram#getDirection()}). Since RED and BLUE start out heading
+     * opposite ways, this happens to look color-coded at the start of the
+     * game, but a Ram's body visibly changes the moment it bounces off the
+     * far edge and starts heading the other way, for either color.
+     */
+    private static boolean rotationTrigger(Piece piece) {
+        if (piece instanceof Ram) {
+            return ((Ram) piece).getDirection() == 1;
+        }
+        return piece instanceof Sau && piece.getColor() == PieceColor.RED;
     }
 
     private static void drawImageBody(Graphics2D g, BufferedImage image, int x, int y, int size) {
