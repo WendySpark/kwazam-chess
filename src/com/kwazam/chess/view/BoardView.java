@@ -8,7 +8,6 @@ import com.kwazam.chess.model.MoveRecord;
 import com.kwazam.chess.model.Piece;
 import com.kwazam.chess.model.PieceColor;
 import com.kwazam.chess.model.Position;
-import com.kwazam.chess.model.Ram;
 
 import javax.swing.JPanel;
 import java.awt.Color;
@@ -234,7 +233,7 @@ public class BoardView extends JPanel implements GameObserver {
                 boolean isBeingDragged = dragging && dragMoved && pos.equals(dragOrigin);
                 Piece piece = model.getBoard().getPieceAt(pos);
                 if (piece != null && !isBeingDragged) {
-                    PieceRenderer.draw(g2, piece, sx, sy, size, screenUp(piece));
+                    drawPieceOnScreen(g2, piece, sx, sy, size);
                 }
 
                 if (highlightedMoves.contains(pos)) {
@@ -246,7 +245,7 @@ public class BoardView extends JPanel implements GameObserver {
         }
 
         if (dragging && dragMoved && draggedPiece != null) {
-            PieceRenderer.draw(g2, draggedPiece, dragX - size / 2, dragY - size / 2, size, screenUp(draggedPiece));
+            drawPieceOnScreen(g2, draggedPiece, dragX - size / 2, dragY - size / 2, size);
         }
 
         // Rank/file labels along the edges, flip-aware so they always read correctly for the current player.
@@ -264,14 +263,23 @@ public class BoardView extends JPanel implements GameObserver {
         }
     }
 
-    /** Whether this piece's "toward higher row index" direction currently points toward the top of the screen. */
-    private boolean screenUp(Piece piece) {
-        if (!(piece instanceof Ram)) {
-            return true;
+    /**
+     * Draws one piece at the given screen square, rotating it 180 degrees
+     * around its own center when the board is currently flipped. This is
+     * the *only* place that rotation is applied, and it's applied
+     * uniformly to every piece regardless of type - {@link PieceRenderer}
+     * itself has no notion of the board flip at all (see its class
+     * comment for the full split of responsibilities).
+     */
+    private void drawPieceOnScreen(Graphics2D g2, Piece piece, int sx, int sy, int size) {
+        if (!isFlipped()) {
+            PieceRenderer.draw(g2, piece, sx, sy, size);
+            return;
         }
-        int rawDir = ((Ram) piece).getDirection();
-        boolean movesTowardHigherScreenRow = isFlipped() != (rawDir == 1);
-        return !movesTowardHigherScreenRow;
+        Graphics2D rotated = (Graphics2D) g2.create();
+        rotated.rotate(Math.PI, sx + size / 2.0, sy + size / 2.0);
+        PieceRenderer.draw(rotated, piece, sx, sy, size);
+        rotated.dispose();
     }
 
     @Override
