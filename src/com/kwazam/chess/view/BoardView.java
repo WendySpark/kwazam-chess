@@ -33,14 +33,34 @@ import java.util.List;
  * whatever size the window is resized to (keeping square aspect ratio),
  * and it visually flips 180 degrees whenever it becomes RED's turn so each
  * player always sees their own side "nearest" them.
+ *
+ * Two input gestures are both supported, purely as View-layer mechanics -
+ * neither introduces any new decision the Controller doesn't already make:
+ * click-then-click (press a piece to select it, press a highlighted square
+ * to move there - unchanged from before) and drag-and-drop (press a piece
+ * and drag it to a highlighted square in one motion). A drag is really
+ * just the same two clicks with the mouse button held down in between: the
+ * press still goes through {@link SquareClickListener#onSquareClicked} to
+ * select as normal, and a completed drop over a legal square replays that
+ * same call with the destination - the Controller can't tell the
+ * difference, and doesn't need to.
  */
 public class BoardView extends JPanel implements GameObserver {
+
+    private static final int DRAG_THRESHOLD_PX = 4;
 
     private final GameModel model;
     private SquareClickListener clickListener;
 
     private Position selected;
     private List<Position> highlightedMoves = Collections.emptyList();
+
+    private boolean dragging;
+    private boolean dragMoved;
+    private Position dragOrigin;
+    private Piece draggedPiece;
+    private int pressX, pressY;
+    private int dragX, dragY;
 
     public BoardView(GameModel model) {
         this.model = model;
@@ -52,15 +72,59 @@ public class BoardView extends JPanel implements GameObserver {
             repaint();
         });
 
-        addMouseListener(new MouseAdapter() {
+        MouseAdapter mouseHandler = new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
                 Position pos = screenPixelToBoardPosition(e.getX(), e.getY());
-                if (pos != null && clickListener != null) {
+                if (pos == null) {
+                    return;
+                }
+                if (clickListener != null) {
                     clickListener.onSquareClicked(pos);
                 }
+                // If that click just selected this exact square (i.e. it holds a piece
+                // the current player may move), arm a potential drag from it.
+                if (pos.equals(selected)) {
+                    dragging = true;
+                    dragMoved = false;
+                    dragOrigin = pos;
+                    draggedPiece = model.getBoard().getPieceAt(pos);
+                    pressX = dragX = e.getX();
+                    pressY = dragY = e.getY();
+                }
             }
-        });
+
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                if (!dragging) {
+                    return;
+                }
+                dragX = e.getX();
+                dragY = e.getY();
+                if (!dragMoved && (Math.abs(dragX - pressX) > DRAG_THRESHOLD_PX || Math.abs(dragY - pressY) > DRAG_THRESHOLD_PX)) {
+                    dragMoved = true;
+                }
+                repaint();
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                if (!dragging) {
+                    return;
+                }
+                dragging = false;
+                Position releasePos = screenPixelToBoardPosition(e.getX(), e.getY());
+                if (dragMoved && releasePos != null && !releasePos.equals(dragOrigin)
+                        && highlightedMoves.contains(releasePos) && clickListener != null) {
+                    clickListener.onSquareClicked(releasePos);
+                }
+                dragMoved = false;
+                draggedPiece = null;
+                repaint();
+            }
+        };
+        addMouseListener(mouseHandler);
+        addMouseMotionListener(mouseHandler);
     }
 
     public void setSquareClickListener(SquareClickListener listener) {
@@ -167,17 +231,10 @@ public class BoardView extends JPanel implements GameObserver {
                     g2.fillRect(sx, sy, size, size);
                 }
 
+                boolean isBeingDragged = dragging && dragMoved && pos.equals(dragOrigin);
                 Piece piece = model.getBoard().getPieceAt(pos);
-                if (piece != null) {
-                    boolean screenUp;
-                    if (piece instanceof Ram) {
-                        int rawDir = ((Ram) piece).getDirection();
-                        boolean movesTowardHigherScreenRow = isFlipped() != (rawDir == 1);
-                        screenUp = !movesTowardHigherScreenRow;
-                    } else {
-                        screenUp = true;
-                    }
-                    PieceRenderer.draw(g2, piece, sx, sy, size, screenUp);
+                if (piece != null && !isBeingDragged) {
+                    PieceRenderer.draw(g2, piece, sx, sy, size, screenUp(piece));
                 }
 
                 if (highlightedMoves.contains(pos)) {
@@ -186,6 +243,10 @@ public class BoardView extends JPanel implements GameObserver {
                     g2.fillOval(sx + size / 2 - dot / 2, sy + size / 2 - dot / 2, dot, dot);
                 }
             }
+        }
+
+        if (dragging && dragMoved && draggedPiece != null) {
+            PieceRenderer.draw(g2, draggedPiece, dragX - size / 2, dragY - size / 2, size, screenUp(draggedPiece));
         }
 
         // Rank/file labels along the edges, flip-aware so they always read correctly for the current player.
@@ -203,6 +264,16 @@ public class BoardView extends JPanel implements GameObserver {
         }
     }
 
+    /** Whether this piece's "toward higher row index" direction currently points toward the top of the screen. */
+    private boolean screenUp(Piece piece) {
+        if (!(piece instanceof Ram)) {
+            return true;
+        }
+        int rawDir = ((Ram) piece).getDirection();
+        boolean movesTowardHigherScreenRow = isFlipped() != (rawDir == 1);
+        return !movesTowardHigherScreenRow;
+    }
+
     @Override
     public Dimension getMinimumSize() {
         return new Dimension(Board.COLS * 30, Board.ROWS * 30);
@@ -211,5 +282,8 @@ public class BoardView extends JPanel implements GameObserver {
     @Override
     public void onGameStateChanged(GameModel model) {
         clearSelection();
+        dragging = false;
+        dragMoved = false;
+        draggedPiece = null;
     }
 }

@@ -14,12 +14,16 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
+import java.awt.image.BufferedImage;
 
 /**
- * Draws each piece as a distinct vector glyph (no bundled image assets) so
- * the project is self-contained. A Ram is drawn with a small arrow showing
- * its *current* bounce direction - a direct, at-a-glance reflection of the
- * live {@code Ram.direction} model state, which is otherwise invisible.
+ * Draws each piece, preferring the artwork in {@code assets/pieces/} (via
+ * {@link PieceImageLoader}) and falling back to a hand-drawn vector glyph
+ * if that artwork can't be found - so the game never breaks if the assets
+ * folder is missing or moved, it just looks plainer. Either way, a Ram is
+ * drawn with a small arrow overlay showing its *current* bounce direction
+ * - a direct, at-a-glance reflection of the live {@code Ram.direction}
+ * model state, which is otherwise invisible.
  */
 public final class PieceRenderer {
 
@@ -35,6 +39,33 @@ public final class PieceRenderer {
         Graphics2D g = (Graphics2D) g2.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
+        BufferedImage image = PieceImageLoader.get(piece);
+        if (image != null) {
+            drawImage(g, image, piece, x, y, size, screenUp);
+        } else {
+            drawVector(g, piece, x, y, size, screenUp);
+        }
+
+        g.dispose();
+    }
+
+    private static void drawImage(Graphics2D g, BufferedImage image, Piece piece, int x, int y, int size, boolean screenUp) {
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        int inset = (int) (size * 0.08);
+        int drawSize = size - inset * 2;
+        g.drawImage(image, x + inset, y + inset, drawSize, drawSize, null);
+
+        if (piece instanceof Ram) {
+            Color fill = piece.getColor() == PieceColor.RED ? ThemeManager.getInstance().redPieceColor()
+                    : ThemeManager.getInstance().bluePieceColor();
+            int cx = x + size / 2;
+            int cy = y + size / 2;
+            int r = (int) (size * 0.36);
+            drawDirectionArrow(g, cx, cy, r, fill.darker(), screenUp);
+        }
+    }
+
+    private static void drawVector(Graphics2D g, Piece piece, int x, int y, int size, boolean screenUp) {
         Color fill = piece.getColor() == PieceColor.RED ? ThemeManager.getInstance().redPieceColor()
                 : ThemeManager.getInstance().bluePieceColor();
         Color outline = fill.darker();
@@ -58,8 +89,6 @@ public final class PieceRenderer {
         } else if (piece instanceof Ram) {
             drawRam(g, cx, cy, r, fill, outline, screenUp);
         }
-
-        g.dispose();
     }
 
     private static void drawCircle(Graphics2D g, int cx, int cy, int r, Color fill, Color outline) {
@@ -133,8 +162,16 @@ public final class PieceRenderer {
         g.setColor(outline);
         g.draw(arch);
 
-        // Direction arrow: points toward the top of the screen if this Ram's
-        // next move goes toward the top given the current flip, else bottom.
+        drawDirectionArrow(g, cx, cy, r, outline, screenUp);
+    }
+
+    /**
+     * Small arrow overlay showing a Ram's current bounce direction: points
+     * toward the top of the screen if its next move goes toward the top
+     * given the current board flip, else toward the bottom. Shared by both
+     * the image and vector rendering paths.
+     */
+    private static void drawDirectionArrow(Graphics2D g, int cx, int cy, int r, Color color, boolean screenUp) {
         int arrowY = screenUp ? cy - r - 4 : cy + r + 4;
         int tipY = screenUp ? arrowY - 8 : arrowY + 8;
         Path2D arrow = new Path2D.Double();
@@ -142,7 +179,7 @@ public final class PieceRenderer {
         arrow.lineTo(cx + 6, arrowY);
         arrow.lineTo(cx, tipY);
         arrow.closePath();
-        g.setColor(outline);
+        g.setColor(color);
         g.fill(arrow);
     }
 }

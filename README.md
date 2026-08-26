@@ -7,6 +7,8 @@ and several classic design patterns beyond MVC (see [Design Patterns](#design-pa
 ## Compiling and running from the command line
 
 Requires JDK 8 or newer. No external dependencies, no build tool needed.
+Run `java` from the project root (as below) so it can find `assets/pieces/`
+next to it - the piece artwork loads from there at runtime.
 
 ### Windows (PowerShell or cmd)
 
@@ -37,8 +39,10 @@ need to make.)
    BLUE moves first.
 2. Click a piece belonging to the player whose turn it is — its legal
    moves are highlighted with green dots.
-3. Click a highlighted square to move there, or click the piece again (or
-   anywhere else) to deselect.
+3. Move it either way: click a highlighted square to move there, or just
+   drag the piece straight onto a highlighted square in one motion. Both
+   work interchangeably move to move. Dropping on an invalid square (or
+   back where it started) just cancels the move and snaps the piece back.
 4. The board automatically flips 180° each turn so whichever side is
    moving always has their own pieces nearest them.
 5. Every 2 full turns, **all Tor pieces become Xor and all Xor pieces
@@ -97,6 +101,16 @@ A few things beyond the baseline requirements, aimed at both usability and
 demonstrating the transformation mechanic clearly rather than leaving it
 as a hidden surprise:
 
+- **Custom piece artwork with a graceful fallback**: `assets/pieces/`
+  holds a PNG per color/type, loaded by `PieceImageLoader` and drawn by
+  `PieceRenderer`. If that folder is ever missing or moved, the game
+  doesn't break — it just falls back to `PieceRenderer`'s own hand-drawn
+  vector glyph for that piece, unnoticed unless you go looking.
+- **Click-to-move and drag-and-drop, both at once**: dragging a piece onto
+  a highlighted square is handled entirely inside `BoardView` by replaying
+  the exact same `SquareClickListener` call a second click would have
+  made — the Controller and Model can't tell a drag from two clicks, so
+  neither needed to change to support it.
 - **Undo/Redo** via a full Command + Memento stack (not required by the
   spec, but a natural showcase of the pattern list).
 - **Live Tor/Xor transform countdown** in the status panel, so the
