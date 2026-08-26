@@ -13,6 +13,7 @@ rectangle "Kwazam Chess" {
   usecase "Load Game" as UC6
   usecase "View How to Play" as UC7
   usecase "Toggle Theme" as UC8
+  usecase "Configure Computer Opponent" as UC9
 
   usecase "Select Piece" as UC2a
   usecase "Select Destination Square" as UC2b
@@ -28,10 +29,12 @@ Player --> UC5
 Player --> UC6
 Player --> UC7
 Player --> UC8
+Player --> UC9
 
 UC2 ..> UC2a : <<include>>
 UC2 ..> UC2b : <<include>>
 UC2 ..> UC2c : <<extend>>
 UC2 ..> UC2d : <<extend>>
+UC9 ..> UC2 : <<extend>> (computer submits its own move)
 
 @enduml

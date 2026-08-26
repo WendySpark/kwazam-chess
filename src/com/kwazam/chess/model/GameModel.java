@@ -98,23 +98,13 @@ public class GameModel {
         redoStack.clear();
 
         String movedType = piece.getTypeName();
-        Piece captured = board.movePiece(from, to);
-
-        boolean transformedThisTurn = false;
-        if (currentTurn == PieceColor.RED) {
-            // Red completing its move finishes one full turn (blue + red).
-            turnCounter++;
-            if (turnCounter >= 2) {
-                board.transformTorXor();
-                turnCounter = 0;
-                transformedThisTurn = true;
-            }
-        }
+        GameRules.MoveOutcome outcome = GameRules.applyMove(board, currentTurn, from, to, turnCounter);
+        turnCounter = outcome.newTurnCounter;
 
         moveHistory.add(new MoveRecord(moveHistory.size() + 1, currentTurn, movedType, from, to,
-                captured, transformedThisTurn));
+                outcome.captured, outcome.transformed));
 
-        if (captured instanceof Sau) {
+        if (outcome.gameEnded) {
             status = (currentTurn == PieceColor.RED) ? GameStatus.RED_WINS : GameStatus.BLUE_WINS;
         }
 

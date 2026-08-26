@@ -48,6 +48,10 @@ need to make.)
 7. Use the **Game** menu to start a new game or save/load to a
    human-readable text file, and the **Edit** menu to undo/redo moves.
    Full rules are also available from **Help -> How to Play** inside the app.
+8. Optionally, use the **Computer** menu to have the AI play RED or BLUE
+   (or disable it for two human players), and pick a difficulty. The
+   assignment explicitly makes a computer player optional — this one is a
+   minimax search over material value, described further below.
 
 ## Project structure
 
@@ -72,6 +76,16 @@ docs/                        UML diagrams (PlantUML source) for the report
 | **Memento** | `GameMemento` | Backs Undo/Redo with full state snapshots, which is what makes undo correct even across a global Tor/Xor transformation (a naive "just reverse the last move" approach gets this wrong). |
 | **Factory Method** | `PieceFactory` | One place that knows "letter -> concrete Piece subclass", shared by board setup and the save-file loader. |
 | **Singleton** | `ThemeManager`, `SoundPlayer` | View-layer, cross-cutting concerns (theme, sound) that every panel needs a consistent view of. |
+
+`model.ai.MinimaxAI` implements the optional computer player as negamax
+search with alpha-beta pruning over `model.ai.BoardEvaluator`'s material
+score, sharing the same `GameRules.applyMove` the real game uses (via
+`Board.deepCopy()` scratch boards) so the AI's simulation can never
+diverge from actual game rules. It runs off the Swing event thread inside
+`GameController` (a `SwingWorker`) so searching never freezes the UI, and
+is only ever triggered after a real move (human move, new game, or load)
+— never after undo/redo, so rewinding the game isn't immediately undone
+by the computer replaying its move.
 
 `GameModel`, `Board`, and every `Piece` subclass contain **zero** Swing
 imports — the entire rules engine could be reused unchanged behind a

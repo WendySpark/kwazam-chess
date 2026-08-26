@@ -3,6 +3,9 @@ package com.kwazam.chess.view;
 import com.kwazam.chess.controller.GameController;
 import com.kwazam.chess.model.GameModel;
 
+import com.kwazam.chess.model.PieceColor;
+
+import javax.swing.ButtonGroup;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFrame;
 import javax.swing.JMenu;
@@ -10,6 +13,7 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JRadioButtonMenuItem;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
@@ -79,6 +83,36 @@ public class GameFrame extends JFrame {
         editMenu.add(menuItem("Undo", KeyEvent.VK_Z, e -> controller.undo()));
         editMenu.add(menuItem("Redo", KeyEvent.VK_Y, e -> controller.redo()));
 
+        JMenu computerMenu = new JMenu("Computer");
+        ButtonGroup opponentGroup = new ButtonGroup();
+        JRadioButtonMenuItem noComputer = new JRadioButtonMenuItem("Disabled (two human players)", true);
+        JRadioButtonMenuItem computerPlaysRed = new JRadioButtonMenuItem("Computer plays RED");
+        JRadioButtonMenuItem computerPlaysBlue = new JRadioButtonMenuItem("Computer plays BLUE");
+        noComputer.addActionListener(e -> controller.setComputerOpponent(null));
+        computerPlaysRed.addActionListener(e -> controller.setComputerOpponent(PieceColor.RED));
+        computerPlaysBlue.addActionListener(e -> controller.setComputerOpponent(PieceColor.BLUE));
+        opponentGroup.add(noComputer);
+        opponentGroup.add(computerPlaysRed);
+        opponentGroup.add(computerPlaysBlue);
+        computerMenu.add(noComputer);
+        computerMenu.add(computerPlaysRed);
+        computerMenu.add(computerPlaysBlue);
+        computerMenu.addSeparator();
+
+        ButtonGroup difficultyGroup = new ButtonGroup();
+        JRadioButtonMenuItem easy = new JRadioButtonMenuItem("Difficulty: Easy");
+        JRadioButtonMenuItem medium = new JRadioButtonMenuItem("Difficulty: Medium", true);
+        JRadioButtonMenuItem hard = new JRadioButtonMenuItem("Difficulty: Hard");
+        easy.addActionListener(e -> controller.setDifficulty(1));
+        medium.addActionListener(e -> controller.setDifficulty(3));
+        hard.addActionListener(e -> controller.setDifficulty(5));
+        difficultyGroup.add(easy);
+        difficultyGroup.add(medium);
+        difficultyGroup.add(hard);
+        computerMenu.add(easy);
+        computerMenu.add(medium);
+        computerMenu.add(hard);
+
         JMenu viewMenu = new JMenu("View");
         JCheckBoxMenuItem themeItem = new JCheckBoxMenuItem("Dark Theme");
         themeItem.addActionListener(e -> {
@@ -101,6 +135,7 @@ public class GameFrame extends JFrame {
 
         menuBar.add(gameMenu);
         menuBar.add(editMenu);
+        menuBar.add(computerMenu);
         menuBar.add(viewMenu);
         menuBar.add(helpMenu);
         return menuBar;
@@ -129,7 +164,8 @@ public class GameFrame extends JFrame {
                 + "Kwazam Chess unlike standard chess.\n\n"
                 + "Click a piece to see its legal moves highlighted, then click a\n"
                 + "highlighted square to move there. The board flips each turn so\n"
-                + "whoever is moving always sees their own side nearest them.";
+                + "whoever is moving always sees their own side nearest them.\n\n"
+                + "Optionally, use the Computer menu to let the AI play one side.";
         JTextArea area = new JTextArea(rules);
         area.setEditable(false);
         area.setLineWrap(false);

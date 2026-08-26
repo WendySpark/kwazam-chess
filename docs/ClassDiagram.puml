@@ -136,6 +136,34 @@ package "model" {
   GameModel ..> GameMemento : creates
   GameModel ..> GameFileManager : uses
   GameModel ..> PieceFactory : uses (setup)
+
+  class GameRules {
+    + {static} applyMove(board, mover, from, to, turnCounter): MoveOutcome
+  }
+  GameModel ..> GameRules : uses
+}
+
+package "model.ai" {
+  class BoardEvaluator {
+    + {static} evaluate(board, forColor): int
+  }
+
+  class MinimaxAI {
+    - depth: int
+    + findBestMove(board, forColor, turnCounter): Move
+    - negamax(board, turn, turnCounter, depth, alpha, beta): int
+  }
+  note bottom of MinimaxAI
+    Optional computer player (not required by
+    the brief). Negamax + alpha-beta search;
+    simulates via GameRules.applyMove on
+    Board.deepCopy() scratch boards so it can
+    never diverge from real game rules.
+  end note
+
+  MinimaxAI ..> "model.GameRules" : uses
+  MinimaxAI ..> BoardEvaluator : uses
+  MinimaxAI ..> "model.Board" : deepCopy()
 }
 
 package "controller" {
@@ -162,6 +190,7 @@ package "controller" {
   GameController ..> MoveCommand : creates & executes
   GameController --> "model.GameModel" : calls
   GameController ..|> "model.GameObserver"
+  GameController ..> "model.ai.MinimaxAI" : uses (optional computer player)
 }
 
 package "view" {

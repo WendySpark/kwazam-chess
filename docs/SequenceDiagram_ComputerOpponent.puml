@@ -1,0 +1,35 @@
+@startuml SequenceDiagram_ComputerOpponent
+title Sequence Diagram - Configure Computer Opponent & Computer Move (use case UC9)
+
+actor Player
+participant "frame:\nGameFrame" as Frame
+participant "controller:\nGameController" as Ctrl
+participant "model:\nGameModel" as Model
+participant "worker:\nSwingWorker" as Worker
+participant "ai:\nMinimaxAI" as AI
+participant "GameRules" as Rules
+participant "boardView:\nBoardView" as View
+
+Player -> Frame : select Computer > Computer plays RED
+Frame -> Ctrl : setComputerOpponent(RED)
+Ctrl -> Ctrl : maybeTriggerComputerMove()
+note right : no-op here if it isn't RED's turn yet
+
+... later: Player (BLUE) completes a move ...
+Ctrl -> Ctrl : maybeTriggerComputerMove()
+Ctrl -> Worker : execute()
+activate Worker
+Worker -> AI : findBestMove(board, RED, turnCounter)
+loop for each candidate move (search tree)
+  AI -> Rules : applyMove(scratchBoard, ...)
+  AI -> AI : negamax(...) [alpha-beta pruning]
+end
+AI --> Worker : best Move
+Worker -> Ctrl : done() [back on EDT]
+deactivate Worker
+Ctrl -> Model : new MoveCommand(model, from, to).execute()
+Model -> Model : makeMove(from, to) [same path as a human move]
+Model -> View : onGameStateChanged(model)
+View --> Player : repaint with the computer's move played
+
+@enduml
