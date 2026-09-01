@@ -130,7 +130,7 @@ public class GameFrame extends JFrame {
         JMenu helpMenu = new JMenu("Help");
         helpMenu.add(menuItem("How to Play", KeyEvent.VK_H, e -> showRulesDialog()));
         helpMenu.add(menuItem("About", 0, e -> JOptionPane.showMessageDialog(this,
-                "Kwazam Chess\nCCP6224 Object Oriented Analysis and Design",
+                "Kwazam Chess\nA Java Swing MVC implementation",
                 "About", JOptionPane.INFORMATION_MESSAGE)));
 
         menuBar.add(gameMenu);

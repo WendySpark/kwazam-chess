@@ -25,8 +25,7 @@ import java.util.List;
  * The board itself: a self-scaling, flippable render of the model. This
  * class only reads the model and reports raw clicks to its
  * {@link SquareClickListener} (the Controller) - it never mutates game
- * state directly, keeping it a pure View per the assignment's MVC
- * requirement.
+ * state directly, keeping it a pure View per the MVC design.
  *
  * Two user-friendliness features live here: the board rescales to fill
  * whatever size the window is resized to (keeping square aspect ratio),

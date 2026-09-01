@@ -11,9 +11,8 @@ import java.util.List;
 
 /**
  * A computer opponent implemented as negamax search with alpha-beta
- * pruning over {@link BoardEvaluator}'s material score. This is not
- * required by the assignment (the brief explicitly says a computer player
- * is optional), included as a genuine differentiator - it is pure model
+ * pruning over {@link BoardEvaluator}'s material score. This is
+ * optional, included as a genuine differentiator - it is pure model
  * logic (no Swing), sharing {@link GameRules#applyMove} with the real
  * game so it can never simulate a rule differently than actual play does.
  *

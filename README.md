@@ -52,8 +52,8 @@ need to make.)
    human-readable text file, and the **Edit** menu to undo/redo moves.
    Full rules are also available from **Help -> How to Play** inside the app.
 8. Optionally, use the **Computer** menu to have the AI play RED or BLUE
-   (or disable it for two human players), and pick a difficulty. The
-   assignment explicitly makes a computer player optional — this one is a
+   (or disable it for two human players), and pick a difficulty. A
+   computer player is optional — this one is a
    minimax search over material value, described further below.
 
 ## Project structure
@@ -71,7 +71,7 @@ docs/                        UserDocumentation.md for the report
 
 | Pattern | Where | Why |
 |---|---|---|
-| **MVC** | `model` / `view` / `controller` packages | Required by the assignment: swapping the GUI toolkit later would mean rewriting only `view`/`controller`. |
+| **MVC** | `model` / `view` / `controller` packages | Keeps the design swap-friendly: swapping the GUI toolkit later would mean rewriting only `view`/`controller`. |
 | **Strategy** | `MoveStrategy` and its implementations (`RamMoveStrategy`, `BizMoveStrategy`, `OrthogonalMoveStrategy`, `DiagonalMoveStrategy`, `SauMoveStrategy`) | Each piece is *composed* with the object that knows how it moves, instead of the model branching on piece type. This is also what makes it a one-line change for Tor/Xor to "become" a different piece: swap which subclass sits on the square. |
 | **Template Method** | `LineMoveStrategy` | Tor and Xor share the identical "slide until blocked" scanning algorithm; only the direction vectors differ, supplied by `OrthogonalMoveStrategy`/`DiagonalMoveStrategy`. |
 | **Observer** | `GameObserver`, implemented by `BoardView`, `StatusPanel`, `HistoryPanel`, `CapturedPanel` | `GameModel` never references Swing; it just calls `notifyObservers()` and every attached view repaints itself. |
